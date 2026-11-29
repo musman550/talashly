@@ -190,12 +190,12 @@ async def run(chat: Any, text: str, history: list[dict] | None, prev_user: str |
     p_tok = c_tok = 0
     verified: bool | None = None
     if ready and (ctx or "code" in plan or not plan):
-        from .hints import extra as _extra
+        from .hints import extra as _extra, reply_tag as _tag
         msgs: list[dict] = [{"role": "system", "content": SYSTEM + _extra(text)}]
         if history and _follow_up(text):
             for h in history[-2:]:
                 msgs.append({"role": h.get("role", "user"), "content": str(h.get("content", ""))[:600]})
-        body = ("TOOL RESULTS:\n" + "\n".join(ctx) + "\n\n" if ctx else "") + "QUESTION: " + text + "\n/no_think"
+        body = ("TOOL RESULTS:\n" + "\n".join(ctx) + "\n\n" if ctx else "") + "QUESTION: " + text + _tag(text) + "\n/no_think"
         msgs.append({"role": "user", "content": body})
         p_tok = sum(_est(m["content"]) for m in msgs)
         yield "step", {"msg": f"writing answer (~{p_tok} prompt tokens)"}

@@ -312,7 +312,7 @@ def qkey(text: str) -> str:
 LEARN_TTL_DAYS = 60      # purane yaad kiye jawab 60 din baad khud hat jate hain (knowledge decay)
 CACHE_TTL_S = 900        # tez jawab: wahi sawal 15 minute tak memory se
 CACHE_MAX = 300
-QUEUE_WAIT_S = 200.0   # CPU queue lambi hoti hai: 200 s tak intezar (ETA step dikhta hai), phir saaf busy
+QUEUE_WAIT_S = 120.0   # lambi queue mein 120 s tak intezar (ETA step dikhta hai), phir saaf busy (200 s se client 5-min timeout paar ho jata tha)
 OWNER_MAX = 2   # ek user ek waqt mein itne bhaari sawal (baqi users ko jagah milti rahe)
 LEARN_MIN_VOTERS = 3  # itne alag log 👍 den tab hi jawab "seekha hua" mana jata hai (ek akela bigaar na sake)
 
@@ -745,7 +745,7 @@ class Chat:
         for h in (history or [])[-6:] if (edit or _follow_up(text)) else []:
             if h.get("role") in ("user", "assistant") and h.get("content"):
                 msgs.append({"role": h["role"], "content": str(h["content"])[:9000 if (h["role"] == "assistant" and edit) else 1500]})
-        msgs.append({"role": "user", "content": text})
+        msgs.append({"role": "user", "content": text + hints.reply_tag(text)})
         got = False
         try:
             async for tok in stream_chat(llm, msgs, max_tokens=self._load_cap(4000 if (site or CREATIVE.search(text) or "html" in text.lower())

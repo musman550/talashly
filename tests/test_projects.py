@@ -114,3 +114,14 @@ def test_long_question_with_busy_llm_gets_honest_busy_not_fake_nosent(tmp_path, 
         evs = chat(c, "Explique en détail comment fonctionne le chiffrement à clé publique, avec un exemple concret et deux erreurs courantes.")[1]
     d = ev(evs, "done")[0]
     assert d["mode"] == "busy" and "related information" not in "".join(ev(evs, "token"))
+
+
+def test_reply_tag_languages():
+    from engine.hints import reply_tag
+    assert "Roman Urdu" in reply_tag("load balancing ko tafseel se samjhao: buniyadi idea")
+    assert "Urdu (Urdu script)" in reply_tag("پاکستان کی معیشت کے بڑے مسائل")
+    assert "Hindi" in reply_tag("एक छोटे व्यवसाय के लिए योजना")
+    assert "Arabic" in reply_tag("اشرح بالتفصيل الفكرة الأساسية")
+    assert "Russian" in reply_tag("Подробно объясни идею")
+    assert "French" in reply_tag("Explique le chiffrement dans une phrase pour les enfants et une autre pour la maison")
+    assert reply_tag("explain recursion in depth with an example") == ""

@@ -27,7 +27,7 @@ PICKUP_TIMEOUT_S = 4.0   # job itni der mein na uthe to agla node/fallback
 FIRST_TOKEN_S = 30.0     # chhota prompt (3 source) CPU par ~5-10 s; isse der ho to agla node/fallback, user 60 s na ruke
 CHUNK_TIMEOUT_S = 25.0
 MAX_PENDING = 8
-SLOT_WAIT_S = 90.0     # sab slot bhare: itni der khali slot ka intezar (phir fallback)
+SLOT_WAIT_S = 60.0     # sab slot bhare: itni der khali slot ka intezar (phir fallback)
 SKEW_S = 60
 BREAK_AFTER, BREAK_FOR_S = 3, 30
 

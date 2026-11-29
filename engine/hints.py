@@ -41,3 +41,26 @@ def lang_note(text: str) -> str:
 def extra(text: str) -> str:
     """System prompt ke aakhir mein jodne ka tukra."""
     return lang_note(text) + lib_hints(text)
+
+
+_SCRIPTS = [(re.compile(r"[\u0900-\u097F]"), "Hindi (Devanagari script)"), (re.compile(r"[\u0400-\u04FF]"), "Russian"),
+            (re.compile(r"[\u3040-\u30FF\u4E00-\u9FFF]"), "the same language as the question (Japanese/Chinese)"),
+            (re.compile(r"[\uAC00-\uD7AF]"), "Korean")]
+_LATIN = {"French": re.compile(r"\b(le|la|les|des|une|est|pour|dans|que|en d\u00e9tail)\b", re.I),
+          "Spanish": re.compile(r"\b(el|los|las|una|para|con|es|en detalle)\b", re.I),
+          "German": re.compile(r"\b(der|die|das|und|nicht|ein|eine|mit|ist|ausf\u00fchrlich)\b", re.I)}
+
+
+def reply_tag(text: str) -> str:
+    """Chhota model system prompt ki zaban-hidayat bhool jata hai; sawal ke sath hi yaad dilao (user message ke aakhir mein)."""
+    lang = reply_lang(text)
+    name = {"roman": "Roman Urdu (Urdu written in Latin letters, technical terms in English)", "ur": "Urdu (Urdu script)"}.get(lang, "")
+    if not name:
+        if re.search(r"[\u0600-\u06FF]", text):
+            name = "Arabic"
+        else:
+            name = next((n for rx, n in _SCRIPTS if rx.search(text)), "")
+        if not name:
+            best = max(_LATIN.items(), key=lambda kv: len(kv[1].findall(text)))
+            name = best[0] if len(best[1].findall(text)) >= 3 else ""
+    return f"\n\n(IMPORTANT: write your whole answer in {name}.)" if name else ""
