@@ -139,3 +139,21 @@ def test_agent_says_so_when_llm_is_unavailable_for_code(tmp_path):
         evs = chat(c, "write a python function that computes the 20th fibonacci number", model="mus-7.01-agent")[1]
     t = "".join(ev(evs, "token"))
     assert "busy right now" in t
+
+
+def test_agent_does_not_wait_when_all_mesh_slots_busy(tmp_path, monkeypatch):
+    from engine import agent as A
+    cfg, app = build(tmp_path)
+    monkeypatch.setattr(A.MESH, "has_alive", lambda: True)
+    monkeypatch.setattr(A.MESH, "_free_slot", lambda: False)
+    monkeypatch.setattr(A, "llm_available", lambda c: True)
+    called = []
+
+    async def boom(*a, **k):
+        called.append(1)
+        yield "x"
+    monkeypatch.setattr(A, "stream_chat", boom)
+    with TestClient(app) as c:
+        evs = chat(c, "Explain compound interest in depth: the core idea, one worked example, two common mistakes and when not to use it.", model="mus-7.01-agent")[1]
+    assert not called                                     # LLM ka intezar nahi kiya
+    assert "busy" in "".join(ev(evs, "token")).lower()

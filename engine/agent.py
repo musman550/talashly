@@ -19,6 +19,7 @@ import httpx
 
 from .extract import extract_page
 from .lang import tr
+from .mesh import MESH
 from .llm import stream_chat
 from .mesh import fast_llm_available, llm_available
 from .sandbox import run_python
@@ -185,6 +186,9 @@ async def run(chat: Any, text: str, history: list[dict] | None, prev_user: str |
     sources = [{"title": h.title, "url": h.url, "domain": h.domain} for h in hits]
 
     ready = llm_available(chat.cfg["llm"])
+    if ready and not chat.cfg["llm"].get("enabled") and MESH.has_alive() and not MESH._free_slot():
+        ready = False   # sab Kaggle slot bhare: minuton intezar (aur client timeout) ke bajaye foran tools-only + saaf note
+        errors.append("llm")
     answered_by = "rule"
     buf = ""
     p_tok = c_tok = 0
@@ -249,8 +253,14 @@ async def run(chat: Any, text: str, history: list[dict] | None, prev_user: str |
             lines.append("Now: " + res["clock"])
         for p in res.get("url", []):
             lines.append(f"{p['title']}: {p['text'][:500]}" if p.get("ok") else f"Could not read the page ({p.get('err')}).")
-        if hits:
+        if hits and (lines or len(text) < 90):   # lambe prose sawal par be-talluq index tukda jawab nahi
             lines.append(strip_cites(" ".join(hits[0].passages[:1])[:500]))
+        if not lines and len(text) >= 90 and ("llm" in errors or not ready):
+            buf = tr("busy", text)
+            yield "token", buf
+            yield "done", {"mode": "agent", "agent": {"plan": plan, "errors": errors, "verified": None, "by": "rule", "tokens": {"prompt": 0, "completion": 0},
+                           "sandbox_err": "", "tool_ms": round((time.time() - t0) * 1000)}, "sources": []}
+            return
         if "code" in plan or "llm" in errors or not ready:
             lines.append(tr("agent_nollm", text))
         buf = "\n\n".join(lines) or tr("error", text)

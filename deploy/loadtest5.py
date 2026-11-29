@@ -54,7 +54,7 @@ def lang_ok(lang, text):
 def ask(i, j):
     r = random.Random(i * 97 + j)
     lang = LANGS[(i + j * 2) % len(LANGS)]
-    q = r.choice(Q[lang]).format(t=r.choice(TOPICS), c=r.choice(CODE)) + f" ({i}-{j})"
+    q = r.choice(Q[lang]).format(t=r.choice(TOPICS), c=r.choice(CODE)) + f" [#{i}.{j}]"
     model = MODELS[(i + j) % len(MODELS)]
     body = json.dumps({"message": q, "private": True, "model": model, "history": []}).encode()
     req = urllib.request.Request(SITE + "/api/chat", body, {"Content-Type": "application/json", "X-Client-Id": "l5-%05d-%d" % (i, int(T0))})
