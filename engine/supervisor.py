@@ -169,7 +169,7 @@ class Supervisor:
                 p = db.backup(self.cfg["_data_dir"] + "/backups", self.m["backup_keep"])
                 db.set_stat("last_backup", time.time())
                 report.append(f"backup: {p}")
-            if db.size_mb() > self.m["max_db_mb"]:
+            if db.live_mb() > self.m["max_db_mb"]:
                 removed = db.prune_oldest(self.m["max_db_mb"] * 0.9)
                 report.append(f"disk limit: {removed} purane docs hataye")
                 db.log("heal", report[-1])

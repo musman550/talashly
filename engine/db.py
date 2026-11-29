@@ -451,19 +451,27 @@ class DB:
         except OSError:
             return os.path.getsize(self.path) / 1e6 if os.path.exists(self.path) else 0.0
 
+    def live_mb(self) -> float:
+        """Asal istemal-shuda data (khali/freelist pages hata kar). File ka size VACUUM na ho paye to kam nahi hota,
+        is liye disk-limit ka faisla file size par nahi, isi par hona chahiye (warna docs bar bar mitte rehte hain)."""
+        pc, fl, ps = (self.q(f"PRAGMA {n}")[0][0] for n in ("page_count", "freelist_count", "page_size"))
+        return (pc - fl) * ps / 1e6
+
     def prune_oldest(self, target_mb: float) -> int:
         """Disk limit paar ho jaye to sab se purane docs hata do (naya data mehfooz). Sirf utna hatata hai jitna zaroori
         (anuman se), phir ek dafa compact; zarurat ho to chand rounds."""
         removed = 0
+        total = self.q("SELECT COUNT(*) FROM docs")[0][0]
         for _ in range(6):
-            size = self.size_mb()
-            if size <= target_mb:
+            size = self.live_mb()
+            if size <= target_mb or removed >= max(1, int(total * 0.6)):   # ek run mein 60% se zyada kabhi nahi (index mita dene se bachav)
                 break
             n = self.q("SELECT COUNT(*) FROM docs")[0][0]
             if n == 0:
                 break
-            frac = min(1.0, (size - target_mb) / size * 1.15 + 0.02)
-            ids = [r["id"] for r in self.q("SELECT id FROM docs ORDER BY fetched_at ASC LIMIT ?", (max(1, int(n * frac)),))]
+            frac = min(1.0, (size - target_mb) / size * 1.15 + 0.02)  # size = live_mb (freelist ke baghair)
+            take = max(1, min(int(n * frac), max(1, int(total * 0.6)) - removed))
+            ids = [r["id"] for r in self.q("SELECT id FROM docs ORDER BY fetched_at ASC LIMIT ?", (take,))]
             self.x("BEGIN")
             try:
                 for i in ids:

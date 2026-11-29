@@ -109,9 +109,9 @@ def test_prune_oldest_removes_old_docs_first_and_keeps_db_valid(tmp_path):
     for i in range(40):
         seed_docs(db, [(f"http://t.test/{i}", f"Doc {i}", (f"unique{i} lorem ipsum dolor sit amet " * 400))])
         db.x("UPDATE docs SET fetched_at=? WHERE url=?", (1000 + i, f"http://t.test/{i}"))
-    big = db.size_mb()
+    big = db.live_mb()
     removed = db.prune_oldest(big * 0.5)
-    assert removed > 0 and db.size_mb() <= big * 0.5 + 0.2
+    assert removed > 0 and db.live_mb() <= big * 0.5 + 0.2
     left = [r["url"] for r in db.q("SELECT url FROM docs ORDER BY fetched_at")]
     assert left and left[-1] == "http://t.test/39" and "http://t.test/0" not in left  # naya mehfooz, purana gaya
     assert db.integrity()["ok"]
@@ -359,3 +359,18 @@ def test_two_workers_never_run_the_same_task_twice(tmp_path):
 
     ran = asyncio.run(go())
     assert len(ran) == 12 and len(set(ran)) == 12
+
+
+def test_prune_never_wipes_index_when_file_stays_big(tmp_path, monkeypatch):
+    """Bug: file ka size (freelist samet) limit se upar rehta tha, VACUUM na ho to har 30 min docs mitte gaye (docs=0)."""
+    cfg = make_cfg(tmp_path)
+    db = DB(cfg["general"]["db_path"])
+    for i in range(30):
+        seed_docs(db, [(f"http://t.test/{i}", f"Doc {i}", (f"unique{i} lorem ipsum dolor sit amet " * 200))])
+    monkeypatch.setattr(db, "size_mb", lambda: 5000.0)          # file hamesha "bhari" dikhti hai
+    live = db.live_mb()
+    assert db.prune_oldest(live + 5) == 0                        # asal data limit ke andar: kuch nahi hatna
+    n0 = db.q("SELECT COUNT(*) FROM docs")[0][0]
+    removed = db.prune_oldest(live * 0.01)                       # bohat tang limit: phir bhi 60% se zyada nahi
+    assert 0 < removed <= int(n0 * 0.6) + 1
+    assert db.q("SELECT COUNT(*) FROM docs")[0][0] >= n0 - int(n0 * 0.6) - 1
