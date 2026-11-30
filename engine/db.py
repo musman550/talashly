@@ -490,9 +490,24 @@ class DB:
         return removed
 
     def counts_cached(self, ttl: float = 60.0) -> dict[str, Any]:
-        """counts() bhari hai (poori tables scan) - health/stats har baar na chalayen; 60 s cache. Purani value turant, taza peeche se."""
+        """counts() bhari hai (frontier mein 20 lakh+ rows): health/stats ko kabhi na rokein. Purani value TURANT, taza peeche thread mein (single-flight)."""
+        import threading
         c = getattr(self, "_counts", None)
-        if c and time.time() - c[0] < ttl:
+        now = time.time()
+        if c and now - c[0] < ttl:
+            return c[1]
+        if c:   # expire: purani do, refresh peeche
+            if not getattr(self, "_counts_busy", False):
+                self._counts_busy = True
+
+                def _refresh() -> None:
+                    try:
+                        self._counts = (time.time(), self.counts())
+                    except Exception:  # noqa: BLE001
+                        pass
+                    finally:
+                        self._counts_busy = False
+                threading.Thread(target=_refresh, daemon=True).start()
             return c[1]
         v = self.counts()
         self._counts = (time.time(), v)

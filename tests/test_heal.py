@@ -374,3 +374,27 @@ def test_prune_never_wipes_index_when_file_stays_big(tmp_path, monkeypatch):
     removed = db.prune_oldest(live * 0.01)                       # bohat tang limit: phir bhi 60% se zyada nahi
     assert 0 < removed <= int(n0 * 0.6) + 1
     assert db.q("SELECT COUNT(*) FROM docs")[0][0] >= n0 - int(n0 * 0.6) - 1
+
+
+def test_counts_cached_returns_stale_instantly_while_refreshing(tmp_path, monkeypatch):
+    import threading
+    import time as _t
+    cfg = make_cfg(tmp_path)
+    db = DB(cfg["general"]["db_path"])
+    first = db.counts_cached(ttl=0.01)
+    gate = threading.Event()
+    orig = db.counts
+
+    def slow():
+        gate.wait(5)
+        return orig()
+    monkeypatch.setattr(db, "counts", slow)
+    _t.sleep(0.05)
+    t0 = _t.time()
+    got = db.counts_cached(ttl=0.01)                 # expire ho chuka: purani value foran, refresh peeche
+    assert got is first and _t.time() - t0 < 0.5
+    gate.set()
+    for _ in range(50):
+        if getattr(db, "_counts_busy", False) is False:
+            break
+        _t.sleep(0.05)

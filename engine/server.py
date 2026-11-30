@@ -323,13 +323,14 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
     async def api_health():
         beat = db.get_stat("heartbeat", 0)
         c = await asyncio.to_thread(db.counts_cached)
+        sizes = await asyncio.to_thread(lambda: (round(db.size_mb(), 1), round(db.live_mb(), 1)))
         llm_ok = await llm_alive(cfg["llm"]["base_url"]) if cfg["llm"]["enabled"] else None
         return {
             "status": "ok", "uptime_s": round(time.time() - sup.started),
             "mem": _mem(), "chat": {"active": chat.active, "waiting": chat.waiting},
             "crawler": {"enabled": sup.do_crawl, "running": bool(sup.crawler and sup.crawler.running),
                         "heartbeat_age_s": round(time.time() - beat) if beat else None, "restarts": sup.restarts},
-            "index": {"docs": c["docs"], "chunks": c["chunks"], "size_mb": round(db.size_mb(), 1), "live_mb": round(db.live_mb(), 1),
+            "index": {"docs": c["docs"], "chunks": c["chunks"], "size_mb": sizes[0], "live_mb": sizes[1],
                       "queued": c["queued"], "domains": c["domains"], "errors": c["errors"]},
             "llm": {"enabled": cfg["llm"]["enabled"], "alive": llm_ok, "relay_nodes": MESH.status()["nodes_alive"]},
             "features": {"trigram_cjk": db.has_trigram, "code_search": c["code_chunks"] > 0},
