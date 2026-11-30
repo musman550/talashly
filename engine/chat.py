@@ -22,7 +22,7 @@ from .llm import stream_chat
 from .mesh import fast_llm_available, llm_available
 from .skills import compare, poem
 from .policy import CREATIVE, EDIT, EXPLAIN, intent, is_unclear, is_vague, short_fact, policy_check, strip_cites, wants_sources
-from .search import Searcher, coverage, detect_script, terms
+from .search import Searcher, build_answer, coverage, detect_script, terms
 
 _CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 CLIENT_ID = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
@@ -729,7 +729,11 @@ class Chat:
         eq = contextualize(text, prev_user)
         try:
             # non-Latin (Urdu/Arabic/Hindi...) sawal: LLM zinda ho to seedha LLM (index ke ghalat-zaban hits + live research 80 s tak lete the)
-            weak = detect_script(eq) != "latin" or coverage(eq, await asyncio.to_thread(self.searcher.search_many, [eq], 8)) < 0.6
+            weak = detect_script(eq) != "latin"
+            if not weak:
+                hits_ = await asyncio.to_thread(self.searcher.search_many, [eq], 8)
+                # index se seedha jawab na ban sake ("kuch mutaalliqa maloomat...") to LLM likhe, extractive nahi
+                weak = coverage(eq, hits_) < 0.6 or not build_answer(eq, hits_).get("confident")
         except Exception:  # noqa: BLE001  search gira: normal rasta apna error-jawab dega
             return
         if not ready:
