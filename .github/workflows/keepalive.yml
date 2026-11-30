@@ -1,0 +1,18 @@
+name: keepalive
+# Har 10 min: VM ko jagaye rakhta hai (Oracle idle-reclaim se bachao), health + mesh dekhta hai, nodes kam hon to batata hai.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          S=http://137.23.39.13:8000
+          curl -s -m 30 -o /dev/null -w "health %{http_code} %{time_total}s\n" $S/api/health || true
+          curl -s -m 30 $S/api/mesh/status | head -c 300 || true; echo
+          curl -s -m 60 -o /dev/null -w "search %{http_code} %{time_total}s\n" "$S/api/search?q=python" || true
