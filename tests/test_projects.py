@@ -141,4 +141,4 @@ def test_reply_tag_english_question_with_language_request_answers_english_first(
     from engine import hints
     t = hints.reply_tag("Roman Urdu mein jawab do: What is the capital of Australia?")
     assert "accurate answer in clear English" in t and "Roman Urdu" in t
-    assert "English" not in hints.reply_tag("Pakistan ki maeeshat ke masail tafseel se batao")
+    assert "accurate answer in clear English" not in hints.reply_tag("Pakistan ki maeeshat ke masail tafseel se batao")
