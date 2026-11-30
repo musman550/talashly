@@ -125,3 +125,13 @@ def test_reply_tag_languages():
     assert "Russian" in reply_tag("Подробно объясни идею")
     assert "French" in reply_tag("Explique le chiffrement dans une phrase pour les enfants et une autre pour la maison")
     assert reply_tag("explain recursion in depth with an example") == ""
+
+
+def test_fewshot_picks_language_and_skips_english():
+    from engine.hints import fewshot
+    r = fewshot("load balancing ko tafseel se samjhao: buniyadi idea")
+    assert len(r) == 2 and r[0]["role"] == "user" and "Internet" in r[1]["content"]
+    assert fewshot("پاکستان کی معیشت") and "انٹرنیٹ" in fewshot("پاکستان کی معیشت")[1]["content"]
+    assert fewshot("एक छोटे व्यवसाय के लिए योजना")[1]["content"].startswith("इंटरनेट")
+    assert fewshot("اشرح بالتفصيل الفكرة الأساسية")[1]["content"].startswith("الإنترنت")
+    assert fewshot("explain recursion in depth") == []

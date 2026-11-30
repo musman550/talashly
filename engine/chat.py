@@ -717,7 +717,7 @@ class Chat:
             yield "token", build_site(f"{base or 'website'} {text}")
             yield "done", {"mode": "builder"}
             return
-        if model.deep and not (ready and (site or intent(text) == "task" or len(text) >= 90)):
+        if model.deep and not (ready and (site or intent(text) == "task" or len(text) >= 90 or detect_script(text) != "latin")):
             return  # Deep: sawal ho to research + sources; "email likho / poem / code" jaisa kaam ho aur LLM zinda ho to seedha LLM (research bekaar aur sust)
         if not ready:
             for fn in (lambda: poem(text), lambda: compare(text, self.searcher)):
@@ -738,10 +738,11 @@ class Chat:
                 yield "done", {"mode": "needllm"}
             return
         quick = short_fact(text) and not wants_sources(text, model) and not model.deep
-        longq = len(text) >= 90 and (not model.deep or weak)   # deep: index kamzor ho tabhi; baqi: lamba/mushkil sawal: index ke tukde jawab nahi dete, LLM likhe
+        longq = (len(text) >= 90 or (len(text) >= 30 and detect_script(text) != "latin")) and (not model.deep or weak)   # deep: index kamzor ho tabhi; baqi: lamba/mushkil sawal: index ke tukde jawab nahi dete, LLM likhe
         if not (site or intent(text) == "task" or weak or quick or longq):
             return
         msgs = [{"role": "system", "content": SYSTEM_PROMPT.replace(" /no_think", "") + hints.extra(text) + " /no_think"}]
+        msgs += hints.fewshot(text)
         for h in (history or [])[-6:] if (edit or _follow_up(text)) else []:
             if h.get("role") in ("user", "assistant") and h.get("content"):
                 msgs.append({"role": h["role"], "content": str(h["content"])[:9000 if (h["role"] == "assistant" and edit) else 1500]})

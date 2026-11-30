@@ -64,3 +64,29 @@ def reply_tag(text: str) -> str:
             best = max(_LATIN.items(), key=lambda kv: len(kv[1].findall(text)))
             name = best[0] if len(best[1].findall(text)) >= 3 else ""
     return f"\n\n(IMPORTANT: write your whole answer in {name}.)" if name else ""
+
+
+_SHOT = {
+    "roman": ("Internet kya hota hai? Thora tafseel se batao.",
+              "Internet duniya bhar ke computers aur phones ka ek bara network hai jo aapas mein jude hote hain. Is ke zariye hum websites dekhte hain, "
+              "messages bhejte hain aur videos chalate hain. Misaal ke taur par jab aap WhatsApp par message bhejte hain to wo internet se guzar kar "
+              "doosre shakhs tak pahunchta hai."),
+    "ur": ("انٹرنیٹ کیا ہے؟ تفصیل سے بتائیں۔",
+           "انٹرنیٹ دنیا بھر کے کمپیوٹرز اور فونز کا ایک بڑا نیٹ ورک ہے جو ایک دوسرے سے جڑے ہوتے ہیں۔ اس کے ذریعے ہم ویب سائٹس دیکھتے، پیغام بھیجتے اور ویڈیوز چلاتے ہیں۔"),
+    "hi": ("इंटरनेट क्या है? विस्तार से बताइए।",
+           "इंटरनेट दुनिया भर के कंप्यूटरों और फोनों का एक बड़ा नेटवर्क है जो आपस में जुड़े होते हैं। इसके ज़रिए हम वेबसाइट देखते हैं, संदेश भेजते हैं और वीडियो चलाते हैं।"),
+    "ar": ("ما هو الإنترنت؟ اشرح بالتفصيل.",
+           "الإنترنت شبكة ضخمة تربط ملايين الحواسيب والهواتف حول العالم. عن طريقها نتصفح المواقع ونرسل الرسائل ونشاهد مقاطع الفيديو."),
+}
+
+
+def fewshot(text: str) -> list[dict]:
+    """Chhota model sirf hidayat se zaban nahi pakadta (Roman Urdu -> Urdu script / English); ek chhota misali sawal-jawab behtar kaam karta hai."""
+    lang = reply_lang(text)
+    if lang not in _SHOT:
+        if re.search(r"[\u0900-\u097F]", text):
+            lang = "hi"
+        elif re.search(r"[\u0600-\u06FF]", text):
+            lang = "ar"
+    shot = _SHOT.get(lang)
+    return [{"role": "user", "content": shot[0]}, {"role": "assistant", "content": shot[1]}] if shot else []
