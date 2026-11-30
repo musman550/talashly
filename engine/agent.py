@@ -20,6 +20,8 @@ import httpx
 from .extract import extract_page
 from .lang import tr
 from .mesh import MESH
+
+SLOT_WAIT_S = 45.0
 from .llm import stream_chat
 from .mesh import fast_llm_available, llm_available
 from .sandbox import run_python
@@ -187,8 +189,14 @@ async def run(chat: Any, text: str, history: list[dict] | None, prev_user: str |
 
     ready = llm_available(chat.cfg["llm"])
     if ready and not chat.cfg["llm"].get("enabled") and MESH.has_alive() and not MESH._free_slot():
-        ready = False   # sab Kaggle slot bhare: minuton intezar (aur client timeout) ke bajaye foran tools-only + saaf note
-        errors.append("llm")
+        yield "step", {"msg": "waiting for a free AI slot"}
+        waited = 0.0
+        while waited < SLOT_WAIT_S and not MESH._free_slot():   # thora intezar (minuton nahi), phir tools-only + saaf note
+            await asyncio.sleep(1.0)
+            waited += 1.0
+        if not MESH._free_slot():
+            ready = False
+            errors.append("llm")
     answered_by = "rule"
     buf = ""
     p_tok = c_tok = 0

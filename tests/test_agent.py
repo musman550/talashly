@@ -144,6 +144,7 @@ def test_agent_says_so_when_llm_is_unavailable_for_code(tmp_path):
 def test_agent_does_not_wait_when_all_mesh_slots_busy(tmp_path, monkeypatch):
     from engine import agent as A
     cfg, app = build(tmp_path)
+    monkeypatch.setattr(A, "SLOT_WAIT_S", 0.2)
     monkeypatch.setattr(A.MESH, "has_alive", lambda: True)
     monkeypatch.setattr(A.MESH, "_free_slot", lambda: False)
     monkeypatch.setattr(A, "llm_available", lambda c: True)
