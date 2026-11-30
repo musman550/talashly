@@ -1,0 +1,17 @@
+name: hardtest
+# 250 sakht sawal (50 x 5 tarah), keyword se SAHI-jawab parakh. Sirf manual.
+on:
+  workflow_dispatch:
+    inputs:
+      workers: {description: "Ek saath kitne", default: "8"}
+      count: {description: "Kul test (max 250)", default: "250"}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: deploy}
+      - run: python3 deploy/hardtest.py "http://137.23.39.13:8000" "${{ inputs.workers }}" "${{ inputs.count }}"
