@@ -76,7 +76,7 @@ def run(job):
     msg = f"{pre}{q} [#{qi}.{vi}.{int(T0) % 1000}]"
     model = MODELS[(qi + vi) % len(MODELS)]
     body = json.dumps({"message": msg, "private": True, "model": model, "history": []}).encode()
-    req = urllib.request.Request(SITE + "/api/chat", body, {"Content-Type": "application/json", "X-Client-Id": "ht-%d-%d" % (qi, vi)})
+    req = urllib.request.Request(SITE + "/api/chat", body, {"Content-Type": "application/json", "X-Client-Id": "hardtest-%04d-%d-%d" % (qi, vi, int(T0))})
     t0, first, mode, err, text = time.time(), None, "", None, ""
     try:
         with urllib.request.urlopen(req, timeout=330) as resp:
