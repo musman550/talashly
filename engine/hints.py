@@ -54,6 +54,11 @@ _LATIN = {"French": re.compile(r"\b(le|la|les|des|une|est|pour|dans|que|en d\u00
 def reply_tag(text: str) -> str:
     """Chhota model system prompt ki zaban-hidayat bhool jata hai; sawal ke sath hi yaad dilao (user message ke aakhir mein)."""
     lang = reply_lang(text)
+    # sawal asal mein angrezi ho (jawab ki zaban ki farmaish ke sath): chhota model Urdu/Hindi mein bakwas karta hai -> pehle SAHI angrezi jawab, phir 1 line khulasa
+    if lang in ("roman", "ur", "hi") or re.search(r"[\u0900-\u097F]", text):
+        if len(re.findall(r"\b(what|who|which|how|is|are|the|of|does|do|write|explain|difference|between|in|a|an)\b", text.lower())) >= 4:
+            tgt = {"roman": "one short line in Roman Urdu (Latin letters)", "ur": "one short line in Urdu script"}.get(lang, "one short line in Hindi (Devanagari)")
+            return f"\n\n(IMPORTANT: first give the correct, accurate answer in clear English, then add {tgt} summarizing it.)"
     name = {"roman": "Roman Urdu (Urdu written in Latin letters, technical terms in English)", "ur": "Urdu (Urdu script)"}.get(lang, "")
     if not name:
         if re.search(r"[\u0600-\u06FF]", text):
