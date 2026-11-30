@@ -96,7 +96,7 @@ def run(job):
                     elif ev == "replace" and isinstance(d, str):
                         text = d
                     elif ev == "error":
-                        err = "error"
+                        err = "error " + (str(d.get("code") or d.get("message") or d)[:60] if isinstance(d, dict) else str(d)[:60])
                     elif ev == "done" and isinstance(d, dict):
                         mode = d.get("mode", "")
     except urllib.error.HTTPError as e:
