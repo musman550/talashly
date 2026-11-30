@@ -126,6 +126,11 @@ c = lambda f: sum(1 for r in res if f(r))
 served = c(lambda r: r["out"] in ("correct", "wrong?"))
 print(f"TOTAL={n} workers={W} wall={time.time() - T0:.0f}s")
 print(f"CORRECT={c(lambda r: r['out'] == 'correct')} ({100 * c(lambda r: r['out'] == 'correct') // max(1, n)}% of all) | of SERVED={100 * c(lambda r: r['out'] == 'correct') // max(1, served)}% | wrong?={c(lambda r: r['out'] == 'wrong?')} busy/short={c(lambda r: r['out'] == 'busy/short')} errors={c(lambda r: r['out'] not in ('correct', 'wrong?', 'busy/short'))}")
+ec = {}
+for r in res:
+    if r["out"] not in ("correct", "wrong?", "busy/short"):
+        ec[r["out"]] = ec.get(r["out"], 0) + 1
+print("ERROR TYPES:", ec)
 for key in ("v", "model", "mode"):
     d = {}
     for r in res:
