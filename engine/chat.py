@@ -717,7 +717,7 @@ class Chat:
             yield "token", build_site(f"{base or 'website'} {text}")
             yield "done", {"mode": "builder"}
             return
-        if model.deep and not (ready and (site or intent(text) == "task" or len(text) >= 90 or detect_script(text) != "latin")):
+        if model.deep and not ready:
             return  # Deep: sawal ho to research + sources; "email likho / poem / code" jaisa kaam ho aur LLM zinda ho to seedha LLM (research bekaar aur sust)
         if not ready:
             for fn in (lambda: poem(text), lambda: compare(text, self.searcher)):
@@ -733,7 +733,7 @@ class Chat:
             if not weak:
                 hits_ = await asyncio.to_thread(self.searcher.search_many, [eq], 8)
                 # index se seedha jawab na ban sake ("kuch mutaalliqa maloomat...") to LLM likhe, extractive nahi
-                weak = coverage(eq, hits_) < 0.6 or not build_answer(eq, hits_).get("confident")
+                weak = coverage(eq, hits_) < 0.6 or (not model.deep and not build_answer(eq, hits_).get("confident"))
         except Exception:  # noqa: BLE001  search gira: normal rasta apna error-jawab dega
             return
         if not ready:
