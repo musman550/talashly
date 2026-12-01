@@ -119,8 +119,8 @@ def test_long_question_with_busy_llm_gets_honest_busy_not_fake_nosent(tmp_path, 
 def test_reply_tag_languages():
     from engine.hints import reply_tag
     assert "Roman Urdu" in reply_tag("load balancing ko tafseel se samjhao: buniyadi idea")
-    assert "Urdu (Urdu script)" in reply_tag("پاکستان کی معیشت کے بڑے مسائل")
-    assert "Hindi" in reply_tag("एक छोटे व्यवसाय के लिए योजना")
+    assert "Urdu (Urdu script)" in reply_tag("پاکستان کی معیشت کے بڑے مسائل تفصیل سے بیان کریں")
+    assert "Hindi" in reply_tag("एक छोटे व्यवसाय के लिए योजना विस्तार से बताइए")
     assert "Arabic" in reply_tag("اشرح بالتفصيل الفكرة الأساسية")
     assert "Russian" in reply_tag("Подробно объясни идею")
     assert "French" in reply_tag("Explique le chiffrement dans une phrase pour les enfants et une autre pour la maison")
@@ -142,3 +142,11 @@ def test_reply_tag_english_question_with_language_request_answers_english_first(
     t = hints.reply_tag("Roman Urdu mein jawab do: What is the capital of Australia?")
     assert "accurate answer in clear English" in t and "Roman Urdu" in t
     assert "accurate answer in clear English" not in hints.reply_tag("Pakistan ki maeeshat ke masail tafseel se batao")
+
+
+def test_short_non_english_question_is_translated_and_answered_in_english_first():
+    from engine.hints import reply_tag
+    for q in ("Pakistan ki rajdhani kya hai?", "पाकिस्तान की राजधानी क्या है?", "پاکستان کا دارالحکومت کیا ہے؟"):
+        assert "translate the question into English" in reply_tag(q), q
+    from engine.llm import needs_quality
+    assert needs_quality([{"role": "user", "content": "पाकिस्तान की राजधानी क्या है?"}], 300)

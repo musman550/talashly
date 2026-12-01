@@ -54,7 +54,10 @@ def needs_quality(messages: list[dict], max_tokens: int) -> bool:
     if max_tokens >= 700 or "```" in last or re.search(r"\b(python|code|script|function|sql|javascript|html|algorithm)\b", last, re.I):
         return True
     try:
-        return reply_lang(last.split("QUESTION:")[-1][:400]) != "en"
+        q = last.split("QUESTION:")[-1][:400]
+        if re.search(r"[^\x00-\u024F\u2000-\u206F]", q):   # Devanagari/Urdu/Arabic/Cyrillic... : reply_lang use "en" samajh leta tha
+            return True
+        return reply_lang(q) != "en"
     except Exception:  # noqa: BLE001
         return True
 
