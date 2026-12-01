@@ -64,7 +64,7 @@ B = [
 PRE = [("en", ""), ("en", "Explain in detail with an example: "), ("roman", "Roman Urdu mein jawab do: "),
        ("ur", "اردو میں جواب دیں: "), ("hi", "हिंदी में उत्तर दें: ")]
 MODELS = ["mus-7.01", "mus-7.01-deep", "mus-7.01-code", "mus-7.01-polyglot", "mus-7.01-flash"]
-JUNK = re.compile(r"something went wrong|internal server|traceback|undefined|server is very busy|no answer found", re.I)
+JUNK = re.compile(r"something went wrong|internal server|traceback|undefined|server is very busy|server abhi bohat masroof|no answer found", re.I)
 res, lock, T0 = [], threading.Lock(), time.time()
 JOBS = [(k, v) for v in range(len(PRE)) for k in range(len(B))][:COUNT]
 

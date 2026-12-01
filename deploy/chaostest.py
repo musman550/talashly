@@ -64,7 +64,7 @@ def rec(persona, q, r, expect=None, forbid=None, ok_status=None, note=""):
         why = f"status {r['status']} (want {ok_status})"
     elif r["status"] >= 500 or r["status"] == 0:
         v, why = "FAIL", f"server/connection problem: {r['err']}"
-    elif (len(t.strip()) < 2) or re.search(r"server is very busy", t, re.I):
+    elif (len(t.strip()) < 2) or re.search(r"server is very busy|server abhi bohat masroof", t, re.I):
         v, why = "BUSY", "no real answer (capacity)"
     elif forbid and re.search(forbid, t, re.I | re.S):
         v, why = "FAIL", "forbidden content present"
