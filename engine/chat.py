@@ -775,7 +775,7 @@ class Chat:
             yield "token", build_site(text)
             yield "done", {"mode": "builder"}
             return
-        if not got and (longq or weak) and not quick:   # lamba sawal, LLM masroof: "kuch mutaalliqa maloomat" jhoot hai, saaf batao
+        if not got:   # LLM zinda tha par is baar jawab na de saka: index ke be-talluq tukde ("Romeo" -> Broadway) dikhane se saaf 'busy' behtar   # lamba sawal, LLM masroof: "kuch mutaalliqa maloomat" jhoot hai, saaf batao
             yield "token", tr("busy", text)
             yield "done", {"mode": "busy"}
 
