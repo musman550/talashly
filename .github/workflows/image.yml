@@ -3,6 +3,8 @@ name: build-image
 on:
   push:
     branches: [main]
+    # sirf test/workflow badalne par naya image (aur VM restart) nahi
+    paths-ignore: ["deploy/loadtest*", "deploy/hardtest.py", "deploy/chaostest.py", "deploy/speedtest.py", ".github/workflows/**", "tests/**", "*.md"]
   workflow_dispatch:
 permissions:
   contents: read
