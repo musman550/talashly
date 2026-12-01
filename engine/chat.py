@@ -735,8 +735,8 @@ class Chat:
                 # index se seedha jawab na ban sake ("kuch mutaalliqa maloomat...") to LLM likhe, extractive nahi
                 weak = (coverage(eq, hits_) < 0.6 or (not model.deep and not build_answer(eq, hits_).get("confident"))
                         or bool(history and _follow_up(text)))   # "uski umar?" jaise silsile ke sawal: index ke be-talluq tukde nahi, LLM (history ke sath)
-        except Exception:  # noqa: BLE001  search gira: normal rasta apna error-jawab dega
-            return
+        except Exception:  # noqa: BLE001  index search gira (DB busy/lock): LLM ho to wahi jawab de, warna normal rasta apna error-jawab dega
+            weak = True
         if not ready:
             if CREATIVE.search(text) and weak:
                 yield "token", tr("needllm", text)
