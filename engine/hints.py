@@ -62,7 +62,8 @@ def reply_tag(text: str) -> str:
     # chhota seedha sawal Roman Urdu/Urdu/Hindi mein: model seedha us zaban mein ghalat tathya likhta hai ("rajdhani Punjab") -> pehle sawal angrezi mein samajh kar SAHI jawab, phir 1 line us zaban mein
     if len(text) <= 90 and not re.search(r"tafs?eel|detail|vistar|تفصیل|विस्तार|likh|لکھ|लिख", text, re.I) and (lang in ("roman", "ur") or re.search(r"[\u0900-\u097F]", text)):
         tgt = {"roman": "one short line in Roman Urdu (Latin letters)", "ur": "one short line in Urdu script"}.get(lang, "one short line in Hindi (Devanagari)")
-        return f"\n\n(IMPORTANT: first translate the question into English, answer it correctly and factually in English (1-2 sentences), then add {tgt} with the same answer.)"
+        gl = " Glossary: rajdhani=capital city, shehar=city, mulk=country, kaun=who, kab=when, kahan=where, kitna=how much, kyun=why, kya=what, banao=make, batao=tell." if lang == "roman" else ""
+        return f"\n\n(IMPORTANT: first translate the question into English, answer it correctly and factually in English (1-2 sentences), then add {tgt} with the same answer.{gl})"
     name = {"roman": "Roman Urdu (Urdu written in Latin letters, technical terms in English)", "ur": "Urdu (Urdu script)"}.get(lang, "")
     if not name:
         if re.search(r"[\u0600-\u06FF]", text):

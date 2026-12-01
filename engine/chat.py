@@ -733,7 +733,8 @@ class Chat:
             if not weak:
                 hits_ = await asyncio.to_thread(self.searcher.search_many, [eq], 8)
                 # index se seedha jawab na ban sake ("kuch mutaalliqa maloomat...") to LLM likhe, extractive nahi
-                weak = coverage(eq, hits_) < 0.6 or (not model.deep and not build_answer(eq, hits_).get("confident"))
+                weak = (coverage(eq, hits_) < 0.6 or (not model.deep and not build_answer(eq, hits_).get("confident"))
+                        or bool(history and _follow_up(text)))   # "uski umar?" jaise silsile ke sawal: index ke be-talluq tukde nahi, LLM (history ke sath)
         except Exception:  # noqa: BLE001  search gira: normal rasta apna error-jawab dega
             return
         if not ready:
