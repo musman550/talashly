@@ -92,7 +92,7 @@
   }
   function addBot() {
     const m = el("div", "msg bot");
-    const who = el("div", "who"); who.appendChild(el("span", null, "Talashly"));
+    const who = el("div", "who"); who.appendChild(el("span", null, window.BOT_NAME || "Talashly"));
     const status = el("div", "status"); const body = el("div", "body cursor"); const extra = el("div"); const foot = el("div", "foot");
     m.append(who, status, body, extra, foot); msgs.appendChild(m); scroll();
     return { m, status, body, extra, foot, text: "", sources: [] };
@@ -283,7 +283,7 @@
   });
   $("send").addEventListener("click", (e) => { if (S.busy) { e.preventDefault(); if (S.ctl) S.ctl.abort(); } });
 
-  const SUG = ["What does a polite web crawler do?", "Explain Python asyncio simply", "کریولر کیا کام کرتا ہے؟", "Compare SQLite and PostgreSQL"];
+  const SUG = window.SUGGEST || ["What does a polite web crawler do?", "Explain Python asyncio simply", "کریولر کیا کام کرتا ہے؟", "Compare SQLite and PostgreSQL"];
   SUG.forEach((s) => { const b = el("button", null, s); b.type = "button"; b.dir = "auto"; b.onclick = () => send(s); $("sug").appendChild(b); });
 
   loadModels().then(() => {

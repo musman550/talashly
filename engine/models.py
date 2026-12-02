@@ -53,9 +53,20 @@ MODELS: dict[str, Model] = {m.id: m for m in (
 )}
 DEFAULT_MODEL = "mus-7.01"
 
+# Open-model mode: saare MUS profiles band; public ko sirf ek open-source model (Qwen3) dikhta hai
+OPEN = Model("qwen3", "Qwen3", "Open-source model",
+             "Qwen3 by Alibaba Cloud (open weights), running on community-donated free hardware.", live=False)
+OPEN_ONLY = False
+
+
+def visible() -> list[Model]:
+    return [OPEN] if OPEN_ONLY else list(MODELS.values())
+
 
 def get_model(mid: str | None, strict: bool = False) -> Model | None:
     """strict=False: ghalat/khali naam par default model; strict=True: ghalat naam par None (API ke liye)."""
+    if OPEN_ONLY:
+        return OPEN   # purane "mus-*" naam bhi chalte hain (API clients na tootein), jawab hamesha Qwen3
     if not mid:
         return MODELS[DEFAULT_MODEL]
     m = MODELS.get(mid.strip().lower())

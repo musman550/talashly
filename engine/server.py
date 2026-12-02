@@ -13,7 +13,7 @@ import secrets
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
+from fastapi.responses import RedirectResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -24,6 +24,7 @@ from .db import DB, domain_of, normalize_url
 from .lang import tr
 from .mesh import MESH, load_secret
 from .llm import llm_alive
+from . import models as _models
 from .models import MODELS, get_model
 from .search import Searcher, snippet, terms
 from . import toolsmith
@@ -125,7 +126,9 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
     limiter = RateLimiter()
     chat = Chat(cfg, db, brain, searcher)
     site_url = str(cfg["site"]["url"]).rstrip("/")
-    site_name = str(cfg["site"]["name"])
+    open_mode = bool(cfg["chat"].get("open_model"))
+    _models.OPEN_ONLY = open_mode   # True: public ko sirf Qwen3 (open-source) dikhta/chalta hai
+    site_name = "Qwen3" if open_mode else str(cfg["site"]["name"])
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -427,7 +430,7 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
     # ---------------------------------------------------------------- chat API
     @app.get("/api/models")
     async def api_models():
-        return {"default": "mus-7.01", "models": [m.public() for m in MODELS.values()],
+        return {"default": _models.visible()[0].id if open_mode else "mus-7.01", "models": [m.public() for m in _models.visible()],
                 "private": bool(cfg["chat"].get("private_default", True))}
 
     @app.post("/api/chat")
@@ -501,8 +504,8 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
     @app.get("/v1/models")
     async def v1_models(u: dict = Depends(strict_user)):
         now = int(time.time())
-        return {"object": "list", "data": [{"id": m.id, "object": "model", "created": now, "owned_by": "talashly"}
-                                           for m in MODELS.values()]}
+        return {"object": "list", "data": [{"id": m.id, "object": "model", "created": now, "owned_by": "qwen" if open_mode else "talashly"}
+                                           for m in _models.visible()]}
 
     @app.post("/v1/chat/completions")
     async def v1_chat(body: OAIChat, request: Request, u: dict = Depends(strict_user)):
@@ -553,7 +556,7 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
 
     @app.get("/")
     async def home():
-        return page("index.html")
+        return page("qwen.html" if open_mode else "index.html")
 
     @app.get("/toolsmith")
     async def toolsmith_page():
@@ -561,6 +564,8 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
 
     @app.get("/about")
     async def about():
+        if open_mode:
+            return RedirectResponse("/", status_code=302)
         return page("about.html")
 
     @app.get("/api-docs")
@@ -569,6 +574,8 @@ def create_app(cfg: dict | None = None, seeds: list[dict] | None = None, sources
 
     @app.get("/robots.txt")
     async def robots():
+        if open_mode:   # public chat search engines mein na aaye
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
         bots = "\n".join(f"User-agent: {b}\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /v1/\n"
                          for b in ("*", "GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot"))
         return PlainTextResponse(f"{bots}\nSitemap: {site_url}/sitemap.xml\n")

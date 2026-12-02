@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Qwen3 - open-source AI chat</title>
+<meta name="description" content="Chat with Qwen3, an open-source AI model.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <aside id="side" aria-label="Conversations">
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>{{SITE_NAME}}</span></a>
+    <button class="btn pri" id="new" type="button">+ New chat</button>
+    <nav id="convs" aria-label="Chat history"></nav>
+    <div class="side-foot"><a href="https://github.com/QwenLM/Qwen3" rel="noopener">Qwen3 on GitHub</a></div>
+  </aside>
+  <main>
+    <div class="top">
+      <button class="btn icon" id="menu" type="button" aria-label="Open menu">&#9776;</button>
+      <label class="sr" for="model">Model</label>
+      <select id="model" aria-label="Model" hidden></select><strong class="mname">Qwen3</strong>
+      <span class="grow"></span>
+      <button class="btn" id="keybtn" type="button" hidden>API key</button>
+      <button class="btn icon" id="theme" type="button" aria-label="Toggle theme">&#9680;</button>
+    </div>
+    <p id="mdesc"></p>
+    <div id="thread" role="log" aria-live="polite" aria-label="Conversation">
+      <div class="col">
+        <section id="welcome">
+          <h1>How can I help?</h1>
+          <p>Chat with Qwen3, an open-source AI model. Ask in any language. It can be wrong, so double-check anything important.</p>
+          <div class="sug" id="sug"></div>
+        </section>
+        <div id="msgs"></div>
+      </div>
+    </div>
+    <form id="composer" autocomplete="off">
+      <div class="box">
+        <label class="sr" for="in">Message</label>
+        <textarea id="in" rows="1" maxlength="4000" placeholder="Ask anything...  (Shift+Enter for a new line)" dir="auto"></textarea>
+        <button class="btn pri" id="send" type="submit">Send</button>
+      </div>
+      <div class="hint">Qwen3 is an open-source AI and can be wrong. Double-check anything important.</div>
+    </form>
+  </main>
+</div>
+<dialog id="keydlg" aria-labelledby="kt">
+  <h2 id="kt">Your API key</h2>
+  <p>Use {{SITE_NAME}} from your own apps and automations. Free. The key is shown once, so save it.</p>
+  <label for="keyin">Paste an existing key to use it in this browser</label>
+  <input id="keyin" type="password" placeholder="ss_..." autocomplete="off">
+  <div class="row">
+    <button class="btn pri" id="keymake" type="button">Create a new free key</button>
+    <button class="btn" id="keysave" type="button">Save key</button>
+    <button class="btn" id="keyclear" type="button">Remove</button>
+    <button class="btn" id="keyclose" type="button">Close</button>
+  </div>
+  <p id="keymsg" class="note" role="status"></p>
+  <pre id="keyex" hidden></pre>
+  <p><a href="/api-docs">Read the API docs</a></p>
+</dialog>
+<noscript><p style="padding:16px">{{SITE_NAME}} needs JavaScript for the chat. </p></noscript>
+<script>window.BOT_NAME="Qwen3";window.SUGGEST=["Explain recursion with a simple example","Pakistan ki maeeshat ke bare mein batao","Write a Python function to merge two sorted lists","Summarize the causes of World War I"];</script>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

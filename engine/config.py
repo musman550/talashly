@@ -25,7 +25,8 @@ DEFAULTS: dict[str, Any] = {
     # chat: max_concurrent = ek waqt mein kitne jawab ban sakte hain; queue_max = intezar mein kitne; 0 quota = unlimited
     "chat": {"max_concurrent": 64, "queue_max": 600, "max_message_chars": 4000, "max_convs_per_owner": 100,
              "max_msgs_per_conv": 400, "anon_rate_per_min": 20, "key_rate_per_min": 60, "daily_quota_anon": 200,
-             "daily_quota_key": 5000, "signup_enabled": True, "signup_per_hour_per_ip": 5, "private_default": True},
+             "daily_quota_key": 5000, "signup_enabled": True, "signup_per_hour_per_ip": 5, "private_default": True,
+             "open_model": True},   # True: public chat sirf open-source Qwen3 (seedha LLM, Talashly pipeline/MUS profiles band). Wapas: SS_OPEN_MODEL=0
     # toolsmith: website ka "Get my plans" / sidebar AI. Free quota: roz itne users, har user itni requests
     "toolsmith": {"enabled": True, "limits_enabled": False, "free_users_per_day": 10, "requests_per_user": 6, "clients_per_ip": 3, "max_message_chars": 8000},
     "brain": {
@@ -95,6 +96,8 @@ def load_config(path: str | None = None) -> dict[str, Any]:
                           api_key=os.environ.get("SS_LLM_KEY", "").strip(), model=os.environ.get("SS_LLM_MODEL", "").strip())
         if os.environ.get("SS_LLM_PATH"):
             cfg["llm"]["path"] = os.environ["SS_LLM_PATH"].strip()
+    if os.environ.get("SS_OPEN_MODEL", "").strip().lower() in ("0", "false", "no", "off"):   # purana Talashly front/pipeline wapas
+        cfg["chat"]["open_model"] = False
     if os.environ.get("SS_SITE_URL", "").startswith(("http://", "https://")):  # hosting par public address env se
         cfg["site"]["url"] = os.environ["SS_SITE_URL"].strip()
     cfg["_problems"] = ([problem] if problem else []) + validate(cfg)

@@ -15,6 +15,7 @@ from typing import Any, AsyncIterator
 from .brain import Brain
 from .db import DB
 from .lang import reply_lang, tr
+from . import models as _models
 from .models import Model, get_model
 from .builder import build_site, wants_site
 from . import hints, projects
@@ -317,6 +318,11 @@ OWNER_MAX = 2   # ek user ek waqt mein itne bhaari sawal (baqi users ko jagah mi
 LEARN_MIN_VOTERS = 3  # itne alag log 👍 den tab hi jawab "seekha hua" mana jata hai (ek akela bigaar na sake)
 
 
+OPEN_SYSTEM = ("You are Qwen3, an open-source large language model from Alibaba Cloud (Qwen team). Answer helpfully, accurately and directly, in the user's own language "
+               "(reply in Roman Urdu if they write Roman Urdu). If you are not sure or do not know, say so plainly instead of guessing; never invent facts, names, numbers or links. "
+               "Keep answers concise unless the user asks for detail; use short code blocks for code.")
+
+
 class Chat:
     def __init__(self, cfg: dict, db: DB, brain: Brain, searcher: Searcher):
         self.cfg, self.db, self.brain, self.searcher = cfg, db, brain, searcher
@@ -438,8 +444,10 @@ class Chat:
                 new_conv = True  # asli conversation lock milne ke baad banti hai (busy hone par khali chat na bane)
 
         # halke kaam (greeting/date/calc/clarify/builder/refuse/commands) slot nahi lete: bhari load mein bhi foran jawab
-        cheap = (text.startswith("/") or smalltalk(text, model) is not None or policy_check(text) is not None
-                 or is_unclear(text) or projects.match(text) is not None or (is_vague(text) and not history and not prev_user) or (wants_site(text) and not fast_llm_available()))
+        OPEN = _models.OPEN_ONLY
+        cheap = (policy_check(text) is not None) if OPEN else (
+            text.startswith("/") or smalltalk(text, model) is not None or policy_check(text) is not None
+            or is_unclear(text) or projects.match(text) is not None or (is_vague(text) and not history and not prev_user) or (wants_site(text) and not fast_llm_available()))
         held = False
         ckey0 = (model.id, qkey(text))
         lead = False
@@ -494,8 +502,8 @@ class Chat:
                 yield "meta", {"model": model.id}
 
             show = wants_sources(text, model)
-            talk = smalltalk(text, model)
-            if talk is None and text.strip().lower() in ("/good", "/bad"):
+            talk = None if OPEN else smalltalk(text, model)
+            if talk is None and not OPEN and text.strip().lower() in ("/good", "/bad"):
                 q_a = None
                 if history:
                     us = [h for h in history if h.get("role") == "user"]
@@ -514,7 +522,7 @@ class Chat:
                 else:
                     talk = tr("fb_none", text)
             verdict = None if talk is not None else policy_check(text)
-            if talk is None and verdict is None and (is_unclear(text) or (is_vague(text) and not prev_user and not history)):
+            if talk is None and verdict is None and not OPEN and (is_unclear(text) or (is_vague(text) and not prev_user and not history)):
                 verdict = "clarify"
             if talk is not None or verdict is not None:
                 talk = talk if talk is not None else tr(verdict, text)  # type: ignore[arg-type]
@@ -671,9 +679,33 @@ class Chat:
         self.brain.record_gap(question.strip()[:300])
         return "noted"
 
+    async def _open(self, text: str, history: list[dict] | None) -> AsyncIterator[tuple[str, Any]]:
+        """Open-model mode: seedha open-source LLM (Qwen3), koi index/extractive/agent/builder nahi. LLM na mile to saaf 'busy'."""
+        msgs = [{"role": "system", "content": OPEN_SYSTEM + " /no_think"}]
+        for h in (history or [])[-10:]:
+            if h.get("role") in ("user", "assistant") and h.get("content"):
+                msgs.append({"role": h["role"], "content": str(h["content"])[:3000]})
+        msgs.append({"role": "user", "content": text})
+        got = False
+        try:
+            async for tok in stream_chat(self.cfg["llm"], msgs, max_tokens=self._load_cap(1200), temperature=0.6):
+                got = True
+                yield "token", tok
+        except Exception as e:  # noqa: BLE001
+            self.db.log("warn", f"open model failed {type(e).__name__}: {str(e)[:120]}")
+        if not got:
+            yield "token", tr("busy", text)
+            yield "done", {"mode": "busy"}
+            return
+        yield "done", {"mode": "llm-direct"}
+
     async def _smart(self, text: str, history: list[dict] | None, prev_user: str | None, model: Model) -> AsyncIterator[tuple[str, Any]]:
         """Insani dimaag: pehle samjho user kya chahta hai. Website/kaam ke sawal seedha banao; AI writer (LLM) on ho aur
         index kamzor ho to usi se jawab. Kuch na bane to kuch yield nahi karta aur normal (index wala) rasta chalta hai."""
+        if _models.OPEN_ONLY:
+            async for ev, data in self._open(text, history):
+                yield ev, data
+            return
         if not model.deep:
             got = self.learned_answer(text)
             if got:  # users ke 👍 se seekha hua jawab: milliseconds mein

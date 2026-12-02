@@ -9,6 +9,7 @@ _orig_load = _cfg.load_config
 def _load_config_all_day(*a, **k):
     cfg = _orig_load(*a, **k)
     cfg["crawler"]["active_hours"] = ["00:00-24:00"]
+    cfg["chat"]["open_model"] = False   # purane tests Talashly pipeline ke liye; open-model mode ke apne tests hain (tests/test_open_mode.py)
     return cfg
 
 
