@@ -39,10 +39,6 @@ def test_gpu_node_never_renews_and_missing_credentials_disable_renewal():
 
 
 def test_render_successor_explicit_target():
-    import importlib.util, pathlib
-    spec = importlib.util.spec_from_file_location("kn", pathlib.Path(__file__).parent.parent / "kaggle/node/node.py")
-    kn = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(kn)
-    src = 'x = 1\nNAME = "talashly-node-b"\n'
-    out = kn.render_successor(src, "talashly-node-b", "u", "talashly-node-a")
+    mod, text = load(__SLUG__="talashly-node-b")
+    out = mod.render_successor(text, "talashly-node-b", "u", "talashly-node-a")
     assert out and 'NAME = "talashly-node-a"' in out[0] and '"id": "u/talashly-node-a"' in out[1]
