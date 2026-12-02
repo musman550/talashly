@@ -183,9 +183,9 @@ async def serve(proc, kind):
     wd.cancel()
 
 
-def render_successor(src: str, own: str, user: str):
+def render_successor(src: str, own: str, user: str, target: str = ""):
     """Apni source se doosre slot ka notebook banao (sirf NAME badalta hai). (source, metadata_json, other) ya None."""
-    other = OTHER.get(own)
+    other = target or OTHER.get(own)
     if not other:
         return None
     src2, n = re.subn(r'^NAME = ".*"$', f'NAME = "{other}"', src, count=1, flags=re.M)
@@ -197,11 +197,11 @@ def render_successor(src: str, own: str, user: str):
     return src2, json.dumps(meta), other
 
 
-def renew_once():
+def renew_once(target: str = ""):
     if not KKEY or KKEY.startswith("__") or not KUSER or KUSER.startswith("__") or NAME not in OTHER:
         log("tajdeed band (Kaggle credentials ya slot nahi)")
         return
-    plan = render_successor(open(__file__, encoding="utf8").read(), NAME, KUSER)
+    plan = render_successor(open(__file__, encoding="utf8").read(), NAME, KUSER, target)
     if not plan:
         log("tajdeed: apni source se naya notebook nahi ban saka")
         return
@@ -245,6 +245,20 @@ def renew_thread():
         log("tajdeed fail:", type(e).__name__, str(e)[:200])
 
 
+def heal_thread():
+    """Har 15 min: baaki CPU slots dekho; jo band (COMPLETE/ERROR) ho use foran dobara chalao (GitHub cron par bharosa nahi: wo ghanton late hota hai)."""
+    time.sleep(20 * 60)
+    while True:
+        for t in OTHER:
+            if t == NAME:
+                continue
+            try:
+                renew_once(t)   # status dekhta hai; running/queued ho to kuch nahi karta
+            except Exception as e:  # noqa: BLE001
+                log("heal fail:", t, type(e).__name__, str(e)[:120])
+        time.sleep(15 * 60)
+
+
 def main():
     os.makedirs(W, exist_ok=True)
     sh("pip install -q httpx")
@@ -254,6 +268,7 @@ def main():
     if kind in ("cpu", "cpuq"):
         import threading
         threading.Thread(target=renew_thread, daemon=True).start()
+        threading.Thread(target=heal_thread, daemon=True).start()
     try:
         asyncio.run(serve(proc, kind))
     finally:
